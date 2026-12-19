@@ -67,6 +67,16 @@ a{color:inherit; text-decoration:none}
 .hero-points{ list-style: none; padding:0; margin:0; display:flex; gap:18px; color:var(--muted); flex-wrap:wrap }
 .hero-image{ width:100%; height:auto }
 
+/* About */
+.profile{ max-width:860px }
+.profile .section-header{ margin-bottom:16px }
+.profile h3{ margin:28px 0 8px; font-size:1.25rem }
+.profile p{ margin:0 0 16px; color:var(--muted) }
+.profile ul{ margin:0 0 20px; padding-inline-start:24px; color:var(--muted) }
+.profile li + li{ margin-top:8px }
+.profile p:last-child{ margin-bottom:0 }
+.profile-link{ text-decoration:underline }
+
 /* Cards */
 .cards{ display:grid; gap:20px }
 .cards.three{ grid-template-columns: repeat(3, 1fr) }
