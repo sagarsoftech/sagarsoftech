@@ -1,27 +1,28 @@
 const nav = document.querySelector('.nav');
-const toggle = nav.querySelector('.nav-toggle');
+const navHeader = nav.closest('.header-inner');
+const toggle = navHeader.querySelector('.nav-toggle');
 const menu = document.getElementById('primary-menu');
 const navLinks = [...menu.querySelectorAll('a[href^="#"]')];
 const sections = navLinks.map((link) => document.querySelector(link.hash));
 const backToTop = document.getElementById('backToTop');
 const header = document.querySelector('.site-header');
 
-nav.classList.add('enhanced');
+navHeader.classList.add('enhanced');
 
 function setMenuOpen(open) {
-  nav.classList.toggle('open', open);
+  navHeader.classList.toggle('open', open);
   toggle.setAttribute('aria-expanded', String(open));
 }
 
-toggle.addEventListener('click', () => setMenuOpen(!nav.classList.contains('open')));
+toggle.addEventListener('click', () => setMenuOpen(!navHeader.classList.contains('open')));
 menu.addEventListener('click', (event) => {
   if (event.target.closest('a')) setMenuOpen(false);
 });
 document.addEventListener('click', (event) => {
-  if (!nav.contains(event.target)) setMenuOpen(false);
+  if (!nav.contains(event.target) && !toggle.contains(event.target)) setMenuOpen(false);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && nav.classList.contains('open')) {
+  if (event.key === 'Escape' && navHeader.classList.contains('open')) {
     setMenuOpen(false);
     toggle.focus();
   }
