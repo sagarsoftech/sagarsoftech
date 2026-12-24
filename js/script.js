@@ -1,99 +1,79 @@
+const nav = document.querySelector('.nav');
+const toggle = nav.querySelector('.nav-toggle');
+const menu = document.getElementById('primary-menu');
+const navLinks = [...menu.querySelectorAll('a[href^="#"]')];
+const sections = navLinks.map((link) => document.querySelector(link.hash));
+const backToTop = document.getElementById('backToTop');
+const header = document.querySelector('.site-header');
 
-/* jQuery interactions */
-$(function(){
-  // Preloader
-  $(window).on('load', function(){ $('#preloader').fadeOut(250); });
+nav.classList.add('enhanced');
 
-  const $header = $('.site-header');
-  const $menu = $('.nav .menu');
-  const $toggle = $('.nav-toggle');
+function setMenuOpen(open) {
+  nav.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+}
 
-  // Mobile nav toggle
-  $toggle.on('click', function(){
-    const open = $('.nav').toggleClass('open').hasClass('open');
-    $toggle.attr('aria-expanded', open);
-  });
+toggle.addEventListener('click', () => setMenuOpen(!nav.classList.contains('open')));
+menu.addEventListener('click', (event) => {
+  if (event.target.closest('a')) setMenuOpen(false);
+});
+document.addEventListener('click', (event) => {
+  if (!nav.contains(event.target)) setMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && nav.classList.contains('open')) {
+    setMenuOpen(false);
+    toggle.focus();
+  }
+});
 
-  // Smooth scroll for nav links
-  $('a[href^="#"]').on('click', function(e){
-    const target = $(this.getAttribute('href'));
-    if(target.length){
-      e.preventDefault();
-      const y = target.offset().top - 64; // account for sticky header
-      $('html, body').animate({scrollTop: y}, 450);
-      $('.nav').removeClass('open');
-      $toggle.attr('aria-expanded', false);
+function updateNavigation() {
+  const offset = header.offsetHeight + 40;
+  const current = sections.findLast((section) => section.getBoundingClientRect().top <= offset) || sections[0];
+  navLinks.forEach((link) => {
+    if (link.hash === '#' + current.id) {
+      link.setAttribute('aria-current', 'location');
+    } else {
+      link.removeAttribute('aria-current');
     }
   });
+  backToTop.hidden = window.scrollY < 320;
+}
 
-  // Header shadow on scroll & back to top
-  const $back = $('#backToTop');
-  const onScroll = () => {
-    const sc = $(window).scrollTop();
-    $header.toggleClass('scrolled', sc > 10);
-    if(sc > 300){ $back.fadeIn(150); } else { $back.fadeOut(150); }
-  };
-  $(window).on('scroll', onScroll); onScroll();
-  $back.on('click', () => $('html, body').animate({scrollTop:0}, 450));
+window.addEventListener('scroll', updateNavigation, { passive: true });
+window.addEventListener('resize', updateNavigation);
+backToTop.addEventListener('click', () => {
+  header.querySelector('.brand').focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+});
+updateNavigation();
 
-  // Scrollspy active link
-  const sections = $('section[id]');
-  const links = $('.nav-link');
-  $(window).on('scroll', function(){
-    let current = '';
-    sections.each(function(){
-      const top = $(this).offset().top - 80;
-      if($(window).scrollTop() >= top){ current = this.id; }
+document.getElementById('year').textContent = new Date().getFullYear();
+
+const form = document.getElementById('contact-form');
+const submit = form.querySelector('button[type="submit"]');
+const formStatus = document.getElementById('formStatus');
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (submit.disabled) return;
+
+  submit.disabled = true;
+  formStatus.textContent = '';
+  try {
+    const response = await fetch(form.action, {
+      method: form.method,
+      body: new FormData(form),
+      headers: { Accept: 'application/json' }
     });
-    links.removeClass('active');
-    if(current){ links.filter(`[href="#${current}"]`).addClass('active'); }
-  });
 
-  // Accordion (FAQ)
-  $('.acc-trigger').on('click', function(){
-    const $btn = $(this);
-    const panelId = $btn.attr('aria-controls');
-    const $panel = $('#' + panelId);
-    const expanded = $btn.attr('aria-expanded') === 'true';
-    $btn.attr('aria-expanded', !expanded);
-    if(expanded){ $panel.slideUp(180, () => $panel.attr('hidden', true)); }
-    else { $panel.hide().attr('hidden', false).slideDown(180); }
-  });
+    if (!response.ok) throw new Error('Form submission failed');
 
-  // Contact form (client-side demonstration)
-  $('#contactForm').on('submit', function(e){
-    e.preventDefault();
-    let ok = true;
-    $(this).find('.error').text('');
-
-    const name = $('#name').val().trim();
-    const email = $('#email').val().trim();
-    const message = $('#message').val().trim();
-
-    if(name.length < 2){ $('#name').next('.error').text('Please enter your name.'); ok=false; }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#email').next('.error').text('Enter a valid email.'); ok=false; }
-    if(message.length < 10){ $('#message').next('.error').text('Please enter at least 10 characters.'); ok=false; }
-
-    if(!ok) return;
-
-    $('#formStatus').text('Sending…');
-    setTimeout(function(){
-      $('#formStatus').text('Thanks! Your message has been sent.');
-      $('#contactForm')[0].reset();
-    }, 600);
-  });
-
-  // Reveal on scroll
-  const reveal = function(){
-    $('.reveal').each(function(){
-      const $el = $(this);
-      const rect = this.getBoundingClientRect();
-      if(rect.top < window.innerHeight - 80){ $el.addClass('in'); }
-    });
-  };
-  reveal();
-  $(window).on('scroll resize', reveal);
-
-  // Footer year
-  $('#year').text(new Date().getFullYear());
+    formStatus.textContent = '✅ Message sent successfully! I’ll get back to you soon.';
+    form.reset();
+  } catch {
+    formStatus.textContent = '❌ Something went wrong. Please try again later.';
+  } finally {
+    submit.disabled = false;
+  }
 });
